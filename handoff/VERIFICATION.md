@@ -3,7 +3,7 @@
 ## 0.2.0 and 0.2.1 · 12 ธ.ค. 2569 (Tourist Destination)
 
 Release 0.2.0 (merge `a89b500`, cache tag `?v=20261212-r1`, citymeter-shell 0.6.10) and 0.2.1 (the English announcement of
-the radius switch, cache tag `?v=20261212-r2`). The repository was renamed montri-th/tourism → montri-th/touristdestination
+the radius switch, cache tag `?v=20261212-r3`). The repository was renamed montri-th/tourism → montri-th/touristdestination
 by the owner in GitHub settings at 11:55 (the session may not change repository settings).
 
 - **Unit tests:** `npm test` 175 pass, 0 fail (`tests/context.test.js` 6 tests: the published context names its crossing cache,

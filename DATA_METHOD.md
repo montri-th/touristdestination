@@ -217,6 +217,36 @@ starts; read 2026-11-27), so 2569 would read as quiet months that are only month
 activities touch 2566–2568; by month 413 · 549 · 576 · 741 · 453 · 449 · 445 · 455 · 416 · 475 · 663 · 768 (Jan–Dec).
 The busiest and quietest months are named under the bars; a quiet month is a month with few records in the source.
 
+Coverage (0.3.0, time-series plan TS-21): every activity carries a start date, so the calendar's coverage is the
+share of the area's activities that touch a month of 2566–2568, shown above the bars as a bar and one line
+(“5,403 จาก 6,379 กิจกรรม อยู่ในปี พ.ศ. 2566–2568” for the whole country in the build of 2026-11-27). An area
+whose activities all fall outside those years shows “0 จาก N กิจกรรม” instead of being called empty. Attractions and
+communities carry no dates, so they are never in the denominator. The plan's draft of TS-21 counted the coverage
+“6,379 จาก 16,849”: 16,849 is every record of the three accounts (8,454 attractions · 6,379 activities · 2,016
+communities), which the page never adds together; 6,379 is the number of activities, all of them dated. The page
+therefore shows the calendar's share of the activities, and the plan records the difference. No trend file of
+activities is published: a series of listed activities by start year measures the source's listing as much as the
+activities, and the calendar already shows the months without a direction.
+
+## 16. Visitors by month (0.3.0, time-series plan TS-21)
+
+- **File:** `../administrativearea/data/trend/visitors.json`, CityMETER · Administrative Area's shared trend file
+  (`citymeter-trend/1`), read by its address beside this page (time-series plan OD-T7): no production call and no
+  copy in this repository. It carries the Ministry of Tourism and Sports' visitors per province, 24 months, measure
+  “ผู้เยี่ยมเยือน”, unit คน-ครั้ง (visits: a person who visits two provinces counts in both, so the file has no
+  country total and provinces are never summed); the months the ministry still marks preliminary are shaded by the
+  shared module. Its own method lives in Administrative Area's DATA_METHOD.md.
+- **Where it shows:** a province (that province) and a district (its province, from the district's own `province`),
+  in the context between the destinations × rooms plot and the activity calendar; the country view shows none.
+  Reading: the shared trend module (`js/shell/trend.js`, citymeter-shell 0.7.2) — the latest 12 months against the
+  12 before, a season chart, the badge and the table behind “ดูเป็นตาราง”; direction rule `monthly-12v12` (±2 % reads
+  ทรงตัว). `js/trend-view.js` is the same bytes as CityMETER · Hotel's (0.8.0).
+- **Provenance:** the file's provider, “through CityMETER Administrative Area”, and the date the file was read join
+  the source part of the view's one provenance line (`ctx.trendSource`), only while the view shows the section. The
+  readiness tiles keep their own source (MOTS Table 17.1, 2567 guests a year); the two are different tables.
+- **Optional file:** a site without it (404) does not offer the section and says nothing; another failure is said like
+  any optional file (`PARTIAL.visitors`). A province the file has no row for shows no section, never an empty chart.
+
 ## 10. Rebuild
 
 ```sh

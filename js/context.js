@@ -201,14 +201,36 @@ export function monthStrip(months, {label = ''} = {}) {
     <p class="ctx-month-note"><span class="ctx-busy">คึกสุด ${esc(monthList(busy))}</span><span class="ctx-quiet">เงียบสุด ${esc(monthList(quiet))}</span></p>`;
 }
 
+/**
+ * How many of the area's activities the calendar counts (TS-21): those touching a month of the calendar's years, of
+ * every activity of the area (all carry a start date), as a bar and one line — a numerator and a denominator, the
+ * years the bars stand for. '' when the area has no activity.
+ */
+export function calendarCoverage(cal) {
+  const all = cal.records + cal.outside;
+  if (!all) return '';
+  const share = cal.records / all;
+  return `<div class="ctx-coverage"><span class="bar-track" aria-hidden="true"><span class="bar-fill coverage-fill" style="width:${Math.max(cal.records ? 2 : 0, Math.round(share * 100))}%"></span></span>`
+    + `<span class="ctx-coverage-text">${esc(`${num(cal.records)} จาก ${num(all)} กิจกรรม อยู่ในปี ${CAL_SPAN}`)}</span></div>`;
+}
+
 /** Month × year grid of a calendar (a table: the non-map reading), cells in the LDS `count` samples. */
 export function calendarSection(cal, {hint = ''} = {}) {
-  if (!cal.records) return section('date', 'กิจกรรมตลอดปี', hint, '<p class="hint">ไม่มีกิจกรรมในข้อมูลของพื้นที่นี้</p>', 'ctx-calendar');
+  if (!cal.records) return section('date', 'กิจกรรมตลอดปี', hint, cal.outside ? calendarCoverage(cal) : '<p class="hint">ไม่มีกิจกรรมในข้อมูลของพื้นที่นี้</p>', 'ctx-calendar');
   const max = Math.max(1, ...cal.grid.flat());
   const head = `<tr><th scope="col"><span class="sr-only">ปี</span></th>${MONTHS_TH.map(m => `<th scope="col">${esc(m)}</th>`).join('')}</tr>`;
   const body = cal.grid.map((row, yi) => `<tr><th scope="row">${esc(yearLabel(CAL_YEARS[yi]))}</th>${row.map(v => { const fill = valueFill(v, max); return `<td class="${v ? '' : 'is-zero'}" style="background:${fill};color:${inkFor(fill)}"><span class="data-number">${num(v)}</span></td>`; }).join('')}</tr>`).join('');
   return section('date', 'กิจกรรมตลอดปี', hint,
-    `${monthStrip(cal.months, {label: ''})}<div class="ctx-cal-wrap"><table class="ctx-cal"><caption class="sr-only">กิจกรรมต่อเดือน แยกปี (รายการ)</caption><thead>${head}</thead><tbody>${body}</tbody></table></div>`, 'ctx-calendar');
+    `${calendarCoverage(cal)}${monthStrip(cal.months, {label: ''})}<div class="ctx-cal-wrap"><table class="ctx-cal"><caption class="sr-only">กิจกรรมต่อเดือน แยกปี (รายการ)</caption><thead>${head}</thead><tbody>${body}</tbody></table></div>`, 'ctx-calendar');
+}
+
+/**
+ * TS-21: the visitors section of a province — the Ministry of Tourism and Sports' visits by month from Administrative
+ * Area's shared file (js/trend-view.js renders the reading); a district shows its province.
+ */
+export function visitorsSection(html, provinceName) {
+  if (!html) return '';
+  return section('date', `ผู้เยี่ยมเยือน${provinceName}`, 'คน-ครั้งต่อเดือน', html, 'trend-section', 'visitors-title');
 }
 
 /** Each group's share of a set of rows against the whole country's: [{id, count, share, national}]. */

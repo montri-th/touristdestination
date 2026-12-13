@@ -37,6 +37,8 @@ const count = (one, many) => (el, t) => t.plural(el.previousElementSibling?.text
 
 export default {
   exact: {
+    // TS-21: the visitors section (Administrative Area's shared file)
+    'คน-ครั้งต่อเดือน': 'visits a month',
     // 0.2.0 Tourist Destination: readiness, «รอบแหล่งนี้», quadrant and calendar (js/context.js)
     'ความพร้อมรับนักท่องเที่ยว': 'Readiness for visitors',
     'ห้องพัก': 'Rooms',
@@ -398,6 +400,9 @@ export default {
     }],
   ],
   patterns: [
+    // TS-21: the visitors section's heading names its province; the calendar's coverage line
+    [/^ผู้เยี่ยมเยือน(?! ปี )(.+)$/, (m, t) => `Visitors to ${t.name(m[1])}`],
+    [/^([\d,]+) จาก ([\d,]+) กิจกรรม อยู่ในปี พ\.ศ\. (\d{4})–(\d{4})$/, (m) => `${m[1]} of ${m[2]} activities fall in ${ce(m[3])}–${ce(m[4])}`],
     // 0.2.0 Tourist Destination (js/context.js)
     [/^ระดับ ([\d,]+)$/, 'level $1'],
     [/^รัศมี ([\d,.]+) กม\.$/, 'Radius $1 km'],

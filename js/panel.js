@@ -127,7 +127,9 @@ export function provenance(ctx = {}, boundary = '', {rail = false, terrain = fal
     context && c ? `CityMETER Hotel ${thaiDate(c.hotel?.checkedOn || '')}`.trim() : '',
     context && c ? 'กระทรวงการท่องเที่ยวและกีฬา ตาราง 17.1 ปี 2567' : '',
     context === 'place' && c?.osmDate ? `ทางข้ามแม่น้ำ OSM ${thaiDate(c.osmDate)}` : '',
-    terrain ? `SRTM 30 ม. (2543)${ctx.osmDate ? ` · OSM ${thaiDate(ctx.osmDate)}` : ''}` : ''].filter(Boolean);
+    terrain ? `SRTM 30 ม. (2543)${ctx.osmDate ? ` · OSM ${thaiDate(ctx.osmDate)}` : ''}` : '',
+    // TS-21: the visitors file of Administrative Area joins the source part when the view shows its section.
+    context && ctx.trendSource ? ctx.trendSource : ''].filter(Boolean);
   return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">ชุดข้อมูล </span>CityMETER Tourist Destination</span> <span class="prov-part" data-prov="source"><span class="sr-only">แหล่ง</span>จาก ${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date">${pic('date')}<span class="sr-only">อ่านข้อมูล </span>${esc(thaiDate(meta.readOn || meta.checkedOn || ''))}</span><span class="prov-part" data-prov="boundary">${pic('area')}<span class="sr-only">ขอบเขต </span>${esc(boundary)}</span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">วิธีนับ</a></span></p>`;
 }
 

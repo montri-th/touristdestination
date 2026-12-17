@@ -2,7 +2,7 @@
   "$schema": "./handoff.schema.json",
   "schemaVersion": "1.5.0",
   "productId": "citymeter-touristdestination",
-  "productVersion": "0.3.3",
+  "productVersion": "0.3.4",
   "updatedOn": "2026-12-12",
   "documentType": "product-brief",
   "datasetReadOn": "2026-11-27",
@@ -486,7 +486,7 @@
     "site": "GitHub Pages from main /root",
     "handoff": "dist/CityMETER-TouristDestination-Developer-Handoff.zip (START_HERE.md, RELEASE_RECEIPT.json, evidence/, source/)",
     "liveCheck": "npm run verify:live",
-    "cacheTag": "?v=20261217-r1 on every entry file and, through the import map in index.html, on every ES module; the frame files take the same tag from import.meta.url; bump it with package.json version (tests/release.test.js); icon fonts inside the stylesheets carry ?v=<first 8 hex of their SHA-256> (tests/icons.test.js)"
+    "cacheTag": "?v=20261218-r1 on every entry file and, through the import map in index.html, on every ES module; the frame files take the same tag from import.meta.url; bump it with package.json version (tests/release.test.js); icon fonts inside the stylesheets carry ?v=<first 8 hex of their SHA-256> (tests/icons.test.js)"
   },
   "namesContract": {
     "th": "the source’s Thai name",

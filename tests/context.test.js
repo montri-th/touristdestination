@@ -136,3 +136,39 @@ test('views: readiness, quadrant, calendar and «รอบแหล่งนี�
   assert.match(a, /data-action="around-radius" data-value="3000" aria-pressed="true"/);
   assert.match(a, /ไม่นับเรือข้ามฟาก/);
 });
+
+test('drill-downs (owner 2026-12-17 16:25): every dot opens its area, every group lists its areas, every month its activities', () => {
+  const points = areas.districts.cols.id.map((c, i) => ({code: c, px: areas.districts.levels.dest[i], py: areas.districts.levels.rooms[i]}));
+  const nameOf = c => `อำเภอ${c}`;
+  const q = quadrantSection(points, '5001', {name: 'อำเภอเมืองเชียงใหม่', word: 'เขต/อำเภอ', hint: '', nameOf, action: 'select-area', key: 'district:5001'});
+  // the dots: one group per other district, each opening it and naming it in its title
+  assert.equal((q.match(/<g class="ctx-pt q-(lh|hh|ll|hl)[^"]*" data-action="select-area" data-id="[^"]+"><title>/g) || []).length, 927);
+  assert.equal((q.match(/class="ctx-dot"/g) || []).length, 927, 'the dots themselves are the same');
+  assert.match(q, /<title>อำเภอ1001 · แหล่งท่องเที่ยว ระดับ \d+ · ห้องพัก ระดับ \d+ \(เทียบ เขต\/อำเภอทั้งหมด ระดับ 0–100\) · กดเพื่อเปิด<\/title>/);
+  // the four groups are buttons that open their lists; the lists hold every district once, the subject in bold
+  assert.equal((q.match(/class="ctx-quad-btn" data-action="ctx-quad" data-value="(lh|hh|ll|hl)" aria-expanded="false" aria-controls="ctx-quad-list-\1"/g) || []).length, 4);
+  assert.equal((q.match(/<div class="ctx-drill-list ctx-quad-list" id="ctx-quad-list-(lh|hh|ll|hl)" hidden>/g) || []).length, 4);
+  assert.equal((q.match(/data-action="select-area" data-id=/g) || []).length, 927 * 2, 'each other district: its dot and its name');
+  assert.equal((q.match(/<b class="ctx-list-self">อำเภอ5001<\/b>/g) || []).length, 1);
+  const counts = [...q.matchAll(/<span class="ctx-quad-count"><span class="data-number">([\d,]+)<\/span>/g)].map(m => Number(m[1].replace(/,/g, '')));
+  assert.equal(counts.reduce((s, n) => s + n, 0), 928);
+  // clearest member first: the first name of «แหล่งมาก ห้องพักน้อย» is the district nearest the corner (100, 0)
+  const hl = points.filter(p => quadrantOf(p.px, p.py) === 'hl').sort((a, b) => Math.hypot(a.px - 100, a.py) - Math.hypot(b.px - 100, b.py));
+  const listHL = q.slice(q.indexOf('id="ctx-quad-list-hl"'));
+  assert.match(listHL, new RegExp(`^id="ctx-quad-list-hl" hidden><p class="ctx-list-head"><b>แหล่งมาก ห้องพักน้อย</b> <span>${hl.length.toLocaleString('en')} เขต/อำเภอ</span>`));
+  assert.ok(listHL.indexOf(`data-id="${hl[0].code}"`) < listHL.indexOf(`data-id="${hl[1].code}"`));
+  // without an action the view is as before (the place's quadrant and older callers)
+  assert.doesNotMatch(quadrantSection(points, '5001', {name: 'x', word: 'เขต/อำเภอ', hint: ''}), /data-action|ctx-quad-btn/);
+  // the months: each month with activities is a button that opens its activities, each a button to the activity
+  const rows = load().data.rows;
+  const cal = calendarOf(rows);
+  for (const list of cal.byMonth) assert.equal(new Set(list.map(r => r.id)).size, list.length, 'an activity once per month');
+  const html = calendarSection(cal, {hint: '', key: 'country:'});
+  const withActs = cal.byMonth.filter(l => l.length).length;
+  assert.equal((html.match(/class="ctx-month-btn" data-action="ctx-month"/g) || []).length, withActs);
+  assert.equal((html.match(/class="ctx-drill-list ctx-month-list"/g) || []).length, withActs);
+  const busiest = cal.byMonth.reduce((a, l, i) => (l.length > cal.byMonth[a].length ? i : a), 0);
+  assert.match(html, new RegExp(`id="ctx-month-list-${busiest}" hidden><p class="ctx-list-head"><b>[^<]+</b> <span>${cal.byMonth[busiest].length.toLocaleString('en')} กิจกรรม</span>`));
+  assert.ok((html.match(/data-action="select-place"/g) || []).length <= 12 * 200, 'at most 200 names per month in the page');
+  assert.doesNotMatch(calendarSection(cal, {hint: ''}), /ctx-month-btn/, 'no key, no drill');
+});

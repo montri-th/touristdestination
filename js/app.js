@@ -57,7 +57,7 @@ import {installAreaLayers, installAreaLabels, buildAreaModel, setFillSwitchZoom,
 import {installProvinceLayers, buildProvinceModel, PROVINCE_FILL_MAX_ZOOM, PROVINCE_LABEL_MAX_ZOOM} from './provinces.js';
 import {createFrameStore, provinceLocator} from './frames.js';
 import {buildOverview, buildAreaProfile, buildPlaceDetail, buildBuildingProfile, buildStationProfile, stationsOf, listOrder, STATION_RADIUS_M} from './profile-model.js';
-import {aroundSection, aroundEntry, areaRecord, readinessSection, quadrantSection, calendarSection, calendarOf, sharesOf, visitorsSection, DEFAULT_RADIUS, RADII, CAL_SPAN} from './context.js';
+import {aroundSection, aroundEntry, areaRecord, readinessSection, quadrantSection, calendarSection, calendarOf, sharesOf, visitorsSection, toggleQuadrant, toggleMonth, DEFAULT_RADIUS, RADII, CAL_SPAN} from './context.js';
 import {VISITORS_FILE, visitorsAt, visitorsBlock, visitorsSource} from './trend-view.js';
 import {LANG} from './shell/i18n.js';
 import {renderOverview, renderArea, renderBuilding, renderPlace, renderStation, renderFilterChips, terrainChipsHTML, subLine, esc, num, pct, words, meters, dateRange} from './panel.js';
@@ -377,9 +377,17 @@ function areaContextHTML(level, code) {
   const rows = level === 'district' ? state.data.rows.filter(r => r.area === code) : level === 'province' ? state.data.rows.filter(r => r.province === code) : state.data.rows;
   const a = level === 'district' ? areaById(code) : null;
   const name = level === 'district' ? `${areaWord(a?.province || '')}${a?.name || ''}` : level === 'province' ? provinceByCode(code)?.th || code : 'ทั้งประเทศ';
-  const cal = calendarSection(calendarOf(rows), {hint: `รายการ · ${CAL_SPAN}${level === 'country' ? ' · ทั้งประเทศ' : ''}`});
-  if (level === 'country') return `${quadrantSection(points, '', {name, word, hint: `${num(points.length)} ${word} · ระดับ`})}${cal}`;
-  return `${readinessSection(areaRecord(table, code), {level, peers: table.cols.id.length})}${quadrantSection(points, code, {name, word, hint: `${num(points.length)} ${word} · ระดับ`})}${visitors}${cal}`;
+  const key = `${level}:${code || ''}`;
+  const cal = calendarSection(calendarOf(rows), {hint: `รายการ · ${CAL_SPAN}${level === 'country' ? ' · ทั้งประเทศ' : ''}`, key});
+  // every dot and every group opens the areas it stands for (owner 2026-12-17 16:25)
+  const drill = level === 'district'
+    ? {action: 'select-area',
+      nameOf: id => { const x = areaById(id); return x ? `${areaWord(x.province || '')}${x.name} ${provinceByCode(x.province)?.th || ''}`.trim() : id; },
+      labelOf: id => { const x = areaById(id); return x ? `<span>${esc(`${areaWord(x.province || '')}${x.name}`)}</span> <small class="ctx-list-prov">${esc(provinceByCode(x.province)?.th || '')}</small>` : esc(id); }}
+    : {action: 'select-province', nameOf: c => provinceByCode(c)?.th || c};
+  const quad = quadrantSection(points, level === 'country' ? '' : code, {name, word, hint: `${num(points.length)} ${word} · ระดับ`, ...drill, key});
+  if (level === 'country') return `${quad}${cal}`;
+  return `${readinessSection(areaRecord(table, code), {level, peers: table.cols.id.length})}${quad}${visitors}${cal}`;
 }
 
 /**
@@ -1092,6 +1100,8 @@ function onPanelAction(event) {
     case 'select-building': selectBuilding(id); break;
     case 'select-station': selectStation(id); break;
     case 'select-province': selectProvince(id); break;
+    case 'ctx-quad': toggleQuadrant(target); break;
+    case 'ctx-month': toggleMonth(target); break;
     case 'filter-group': filterGroup(value); break;
     case 'filter-type': filterType(value); break;
     case 'filter-year': filterYear(value); break;

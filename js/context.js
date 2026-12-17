@@ -140,19 +140,115 @@ const axes = (x, y) => `<div class="ctx-axes"><span class="ctx-axis-y">${pic('ro
 /**
  * Destinations × rooms of the peers of a district or a province (one dot each, levels), the subject marked.
  * points: [{code, px, py}] · own: code.
+ * With `action` (owner 2026-12-17 16:25: a chart's points and groups open the areas they stand for): every dot opens its
+ * area (the panel's `action`, e.g. select-province) and names it on a pointer (its title); every group of the key opens
+ * the list of its areas, clearest member first (nearest the group's corner), each a button to the area. The lists are the
+ * reading that is not a picture: the dots take no keyboard stop, the group buttons and the names do. `key` keeps an open
+ * group open when the panel is drawn again for the same area.
  */
-export function quadrantSection(points, own, {name, word, hint}) {
+export function quadrantSection(points, own, {name, word, hint, nameOf = c => c, labelOf = null, action = '', key = ''}) {
   if (!points.length) return '';
-  const counts = {};
-  for (const pt of points) counts[quadrantOf(pt.px, pt.py)] = (counts[quadrantOf(pt.px, pt.py)] || 0) + 1;
+  const counts = {}, members = {};
+  for (const pt of points) {
+    const g = quadrantOf(pt.px, pt.py);
+    counts[g] = (counts[g] || 0) + 1;
+    (members[g] ||= []).push(pt);
+  }
   const me = points.find(pt => pt.code === own);
   const q = me ? quadrantOf(me.px, me.py) : '';
-  const dots = points.filter(pt => pt !== me).map(pt => `<circle class="ctx-dot" cx="${sx(pt.px).toFixed(1)}" cy="${sy(pt.py).toFixed(1)}" r="2.4"/>`).join('');
+  const open = action && OPEN_QUAD.key === key ? OPEN_QUAD.q : '';
+  const dot = pt => `<circle class="ctx-dot" cx="${sx(pt.px).toFixed(1)}" cy="${sy(pt.py).toFixed(1)}" r="2.4"/>`;
+  const dots = points.filter(pt => pt !== me).map(pt => {
+    if (!action) return dot(pt);
+    const g = quadrantOf(pt.px, pt.py);
+    return `<g class="ctx-pt q-${g}${g === open ? ' is-hl' : ''}" data-action="${esc(action)}" data-id="${esc(pt.code)}"><title>${esc(pointWords(pt, nameOf, word))}</title>`
+      + `<circle class="ctx-hit" cx="${sx(pt.px).toFixed(1)}" cy="${sy(pt.py).toFixed(1)}" r="7"/>${dot(pt)}</g>`;
+  }).join('');
   const mark = me ? `<circle class="ctx-dot-own-halo" cx="${sx(me.px).toFixed(1)}" cy="${sy(me.py).toFixed(1)}" r="8"/><circle class="ctx-dot-own" cx="${sx(me.px).toFixed(1)}" cy="${sy(me.py).toFixed(1)}" r="5"/>` : '';
   const name_ = QUADRANTS.find(x => x.id === q)?.th || '';
   const lead = me ? `<p class="ctx-finding">${esc(`${name} อยู่กลุ่ม “${name_}” (${num(counts[q])} จาก ${num(points.length)} ${word})`)}</p>` : '';
+  const cap = action ? `<figcaption class="ctx-plot-cap">กดจุดเพื่อเปิด${esc(word)}นั้น · กดกลุ่มด้านล่างเพื่อดูรายชื่อ</figcaption>` : '';
+  const keyHTML = action ? `${quadrantButtons(counts, q, word, open, key)}${quadrantLists(members, {own, nameOf, labelOf, action, word, open})}` : quadrantKey(counts, q, word);
   return section('compare', 'แหล่งท่องเที่ยวเทียบห้องพัก', hint,
-    `${lead}<figure class="ctx-plot">${axes('แหล่งท่องเที่ยว', 'ห้องพัก')}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${name_} · ${num(points.length)} ${word}`)}">${frame()}${dots}${mark}</svg></figure>${quadrantKey(counts, q, word)}`, 'ctx-quadrant');
+    `${lead}<figure class="ctx-plot"${open ? ` data-quad="${open}"` : ''}>${axes('แหล่งท่องเที่ยว', 'ห้องพัก')}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${name_} · ${num(points.length)} ${word}`)}">${frame()}${dots}${mark}</svg>${cap}</figure>${keyHTML}`, 'ctx-quadrant');
+}
+
+/* ---------- drill-downs: the groups and the months open what they count (owner 2026-12-17 16:25) ---------- */
+
+let OPEN_QUAD = {key: '', q: ''};
+let OPEN_MONTH = {key: '', m: -1};
+const LIST_SHOWN = 12;
+const MONTH_MAX = 200;   // a month of the whole country holds hundreds of activities: the page carries 200 names a month
+const CORNER = Object.freeze({lh: [0, 100], hh: [100, 100], ll: [0, 0], hl: [100, 0]});
+
+/** A dot in words, for its title: the area, both levels, what a press does. */
+function pointWords(pt, nameOf, word) {
+  return `${nameOf(pt.code)} · แหล่งท่องเที่ยว ระดับ ${pt.px} · ห้องพัก ระดับ ${pt.py} (เทียบ ${word}ทั้งหมด ระดับ 0–100) · กดเพื่อเปิด`;
+}
+
+/** The quadrant key as four buttons, each opening the list of its group. */
+function quadrantButtons(counts, own, word, open, key) {
+  return `<ul class="ctx-quad-key is-drill" data-quad-key="${esc(key)}">${QUADRANTS.map(q => {
+    const n = counts[q.id] || 0;
+    return `<li class="q-${q.id}${q.id === own ? ' is-own' : ''}"><button type="button" class="ctx-quad-btn" data-action="ctx-quad" data-value="${q.id}" aria-expanded="${q.id === open}" aria-controls="ctx-quad-list-${q.id}"${n ? '' : ' disabled'}>`
+      + `<span class="ctx-quad-name">${esc(q.th)}</span><span class="ctx-quad-count"><span class="data-number">${num(n)}</span> ${esc(word)}</span>`
+      + (n ? `<span class="ctx-quad-more" aria-hidden="true">${q.id === open ? 'ซ่อนรายชื่อ ▴' : 'ดูรายชื่อ ▾'}</span>` : '') + '</button></li>';
+  }).join('')}</ul>`;
+}
+
+/** A name as a button to its area, or in bold when it is the area on show; `html` is the escaped label. */
+const nameButton = (code, html, action, own) => (code === own ? `<b class="ctx-list-self">${html}</b>`
+  : `<button type="button" class="link-button" data-action="${esc(action)}" data-id="${esc(code)}">${html}</button>`);
+
+/** Names in a line: the first LIST_SHOWN in view, the rest behind “อีก N …”; with `max`, a count of any beyond it. */
+function nameLine(items, word, {max = Infinity} = {}) {
+  const first = items.slice(0, LIST_SHOWN).join(', ');
+  const rest = items.slice(LIST_SHOWN, max);
+  const beyond = Math.max(0, items.length - max);
+  const more = rest.length ? ` <details class="ctx-list-rest"><summary>อีก ${num(items.length - LIST_SHOWN)} ${esc(word)}</summary>${rest.join(', ')}${beyond ? `<span class="hint"> · และอีก ${num(beyond)} ${esc(word)} เลือกจังหวัดเพื่อดูให้แคบลง</span>` : ''}</details>` : '';
+  return `<p class="ctx-list-names">${first}${more}</p>`;
+}
+
+/** The members of each quadrant, clearest first (nearest the group's corner, then by name). */
+function quadrantLists(members, {own, nameOf, labelOf, action, word, open}) {
+  return QUADRANTS.map(q => {
+    const [cx, cy] = CORNER[q.id];
+    const far = pt => Math.hypot(pt.px - cx, pt.py - cy);
+    const pts = (members[q.id] || []).slice().sort((a, b) => far(a) - far(b) || nameOf(a.code).localeCompare(nameOf(b.code), 'th'));
+    const items = pts.map(pt => nameButton(pt.code, labelOf ? labelOf(pt.code) : esc(nameOf(pt.code)), action, own));
+    return `<div class="ctx-drill-list ctx-quad-list" id="ctx-quad-list-${q.id}"${q.id === open ? '' : ' hidden'}>`
+      + `<p class="ctx-list-head"><b>${esc(q.th)}</b> <span>${num(pts.length)} ${esc(word)}</span> <span class="hint">เรียงจากที่เข้ากลุ่มนี้ชัดที่สุด</span></p>${nameLine(items, word)}</div>`;
+  }).join('');
+}
+
+/** Open or close the list of one group of the quadrant key (the panel's `ctx-quad` action; the DOM only, no redraw). */
+export function toggleQuadrant(btn) {
+  const sec = btn?.closest?.('.ctx-quadrant');
+  if (!sec) return;
+  const id = btn.dataset.value, open = btn.getAttribute('aria-expanded') !== 'true';
+  const key = sec.querySelector('[data-quad-key]')?.dataset.quadKey || '';
+  OPEN_QUAD = open ? {key, q: id} : {key: '', q: ''};
+  for (const b of sec.querySelectorAll('.ctx-quad-btn')) {
+    const on = open && b === btn;
+    b.setAttribute('aria-expanded', String(on));
+    const more = b.querySelector('.ctx-quad-more');
+    if (more) more.textContent = on ? 'ซ่อนรายชื่อ ▴' : 'ดูรายชื่อ ▾';
+  }
+  for (const l of sec.querySelectorAll('.ctx-quad-list')) l.hidden = !(open && l.id === `ctx-quad-list-${id}`);
+  for (const g of sec.querySelectorAll('.ctx-pt')) g.classList.toggle('is-hl', open && g.classList.contains(`q-${id}`));
+  const fig = sec.querySelector('.ctx-plot');
+  if (fig) { if (open) fig.dataset.quad = id; else delete fig.dataset.quad; }
+}
+
+/** Open or close the activities of one month (the panel's `ctx-month` action; the DOM only, no redraw). */
+export function toggleMonth(btn) {
+  const sec = btn?.closest?.('.ctx-calendar');
+  if (!sec) return;
+  const i = Number(btn.dataset.value), open = btn.getAttribute('aria-expanded') !== 'true';
+  const key = sec.querySelector('[data-month-key]')?.dataset.monthKey || '';
+  OPEN_MONTH = open ? {key, m: i} : {key: '', m: -1};
+  for (const b of sec.querySelectorAll('.ctx-month-btn')) b.setAttribute('aria-expanded', String(open && b === btn));
+  for (const l of sec.querySelectorAll('.ctx-month-list')) l.hidden = !(open && l.id === `ctx-month-list-${i}`);
 }
 
 /** Every calendar month an activity touches within the calendar's years: [year index, month 0–11]. */
@@ -174,6 +270,7 @@ export function monthsTouched(start, end) {
 export function calendarOf(rows) {
   const grid = CAL_YEARS.map(() => Array(12).fill(0));
   const months = Array(12).fill(0);
+  const byMonth = Array.from({length: 12}, () => []);   // the activities touching each month in any calendar year, once each
   let records = 0, outside = 0;
   for (const r of rows) {
     if (r.kind !== 'activity') continue;
@@ -181,8 +278,9 @@ export function calendarOf(rows) {
     if (!t.length) { outside += 1; continue; }
     records += 1;
     for (const [yi, mi] of t) { grid[yi][mi] += 1; months[mi] += 1; }
+    for (const mi of new Set(t.map(([, mi]) => mi))) byMonth[mi].push(r);
   }
-  return {grid, months, records, outside};
+  return {grid, months, records, outside, byMonth};
 }
 
 /** The quietest and the busiest month(s) of a 12-month count. */
@@ -193,12 +291,29 @@ function extremes(months) {
 const monthList = ids => ids.map(i => MONTHS_TH[i]).join(' · ');
 
 /** Twelve bars of a month count, the quietest and the busiest named under them. */
-export function monthStrip(months, {label = ''} = {}) {
+export function monthStrip(months, {label = '', byMonth = null, key = ''} = {}) {
   const {max, busy, quiet} = extremes(months);
   if (!max) return `<p class="hint">${esc(label)}ไม่มีกิจกรรมในข้อมูล</p>`;
-  const bars = months.map((v, i) => `<li class="${busy.includes(i) ? 'is-busy' : ''}${quiet.includes(i) ? ' is-quiet' : ''}"><span class="ctx-month-value data-number">${num(v)}</span><span class="ctx-month-col" aria-hidden="true"><span class="ctx-month-bar" style="height:${v ? Math.max(6, Math.round((v / max) * 100)) : 0}%;background:${valueFill(v, max)}"></span></span><span class="ctx-month-name">${esc(MONTHS_TH[i])}</span></li>`).join('');
-  return `<ol class="ctx-months" aria-label="${esc(`${label}รายการต่อเดือน`)}">${bars}</ol>
-    <p class="ctx-month-note"><span class="ctx-busy">คึกสุด ${esc(monthList(busy))}</span><span class="ctx-quiet">เงียบสุด ${esc(monthList(quiet))}</span></p>`;
+  const drill = Array.isArray(byMonth);
+  const open = drill && OPEN_MONTH.key === key ? OPEN_MONTH.m : -1;
+  const bars = months.map((v, i) => {
+    const inner = `<span class="ctx-month-value data-number">${num(v)}</span><span class="ctx-month-col" aria-hidden="true"><span class="ctx-month-bar" style="height:${v ? Math.max(6, Math.round((v / max) * 100)) : 0}%;background:${valueFill(v, max)}"></span></span><span class="ctx-month-name">${esc(MONTHS_TH[i])}</span>`;
+    const n = drill ? byMonth[i].length : 0;
+    const body = n ? `<button type="button" class="ctx-month-btn" data-action="ctx-month" data-value="${i}" aria-expanded="${i === open}" aria-controls="ctx-month-list-${i}" aria-label="${esc(`${MONTHS_TH[i]} ${num(v)} รายการ · ดูรายชื่อ ${num(n)} กิจกรรม`)}">${inner}</button>` : inner;
+    return `<li class="${busy.includes(i) ? 'is-busy' : ''}${quiet.includes(i) ? ' is-quiet' : ''}">${body}</li>`;
+  }).join('');
+  const lists = drill ? byMonth.map((rows, i) => monthActivities(rows, i, open)).join('') : '';
+  return `<ol class="ctx-months${drill ? ' is-drill' : ''}" aria-label="${esc(`${label}รายการต่อเดือน`)}"${drill ? ` data-month-key="${esc(key)}"` : ''}>${bars}</ol>${lists}
+    <p class="ctx-month-note"><span class="ctx-busy">คึกสุด ${esc(monthList(busy))}</span><span class="ctx-quiet">เงียบสุด ${esc(monthList(quiet))}</span>${drill ? '<span>กดเดือนเพื่อดูรายชื่อกิจกรรม</span>' : ''}</p>`;
+}
+
+/** The activities of one month (any calendar year, once each), the latest first, each a button to the activity. */
+function monthActivities(rows, i, open) {
+  if (!rows.length) return '';
+  const sorted = rows.slice().sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')) || String(a.name || '').localeCompare(String(b.name || ''), 'th'));
+  const items = sorted.map(r => `<button type="button" class="link-button" data-action="select-place" data-id="${esc(r.id)}">${esc(r.name || r.nameEn || r.id)}</button>`);
+  return `<div class="ctx-drill-list ctx-month-list" id="ctx-month-list-${i}"${i === open ? '' : ' hidden'}>`
+    + `<p class="ctx-list-head"><b>${esc(MONTHS_TH[i])}</b> <span>${num(rows.length)} กิจกรรม</span> <span class="hint">ล่าสุดก่อน · กิจกรรมที่จัดหลายปีนับครั้งเดียว</span></p>${nameLine(items, 'กิจกรรม', {max: MONTH_MAX})}</div>`;
 }
 
 /**
@@ -215,13 +330,13 @@ export function calendarCoverage(cal) {
 }
 
 /** Month × year grid of a calendar (a table: the non-map reading), cells in the LDS `count` samples. */
-export function calendarSection(cal, {hint = ''} = {}) {
+export function calendarSection(cal, {hint = '', key = ''} = {}) {
   if (!cal.records) return section('date', 'กิจกรรมตลอดปี', hint, cal.outside ? calendarCoverage(cal) : '<p class="hint">ไม่มีกิจกรรมในข้อมูลของพื้นที่นี้</p>', 'ctx-calendar');
   const max = Math.max(1, ...cal.grid.flat());
   const head = `<tr><th scope="col"><span class="sr-only">ปี</span></th>${MONTHS_TH.map(m => `<th scope="col">${esc(m)}</th>`).join('')}</tr>`;
   const body = cal.grid.map((row, yi) => `<tr><th scope="row">${esc(yearLabel(CAL_YEARS[yi]))}</th>${row.map(v => { const fill = valueFill(v, max); return `<td class="${v ? '' : 'is-zero'}" style="background:${fill};color:${inkFor(fill)}"><span class="data-number">${num(v)}</span></td>`; }).join('')}</tr>`).join('');
   return section('date', 'กิจกรรมตลอดปี', hint,
-    `${calendarCoverage(cal)}${monthStrip(cal.months, {label: ''})}<div class="ctx-cal-wrap"><table class="ctx-cal"><caption class="sr-only">กิจกรรมต่อเดือน แยกปี (รายการ)</caption><thead>${head}</thead><tbody>${body}</tbody></table></div>`, 'ctx-calendar');
+    `${calendarCoverage(cal)}${monthStrip(cal.months, {label: '', byMonth: key ? cal.byMonth : null, key})}<div class="ctx-cal-wrap"><table class="ctx-cal"><caption class="sr-only">กิจกรรมต่อเดือน แยกปี (รายการ)</caption><thead>${head}</thead><tbody>${body}</tbody></table></div>`, 'ctx-calendar');
 }
 
 /**

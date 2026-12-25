@@ -359,29 +359,30 @@ function selectionNote(p, place, unit, ctx) {
 export function renderArea(p, classOf, ctx = {}) {
   if (!p) return '';
   const unit = ctx.unit, a = p.area, w = p.words;
-  const place = `${w.area}${a.name}`, prov = provinceName(a.province);
-  const rank = p.rank ? `<p class="rank-line">${pic('rank')}อันดับ ${num(p.rank)} จาก ${num(p.rankOf)} ทั่วประเทศ${p.rankProvince && p.rankProvinceOf > 1 ? ` · ${num(p.rankProvince)} จาก ${num(p.rankProvinceOf)} ใน${esc(prov)}` : ''}</p>` : '';
+  // `p.sub` (js/sublevel.js#subView): the same reading for a subdistrict; `prov` is then the area above it, its district.
+  const sub = p.sub || null, place = `${w.area}${a.name}`, prov = sub ? sub.over : provinceName(a.province);
+  const rank = sub ? sub.rank && `<p class="rank-line">${pic('rank')}${esc(sub.rank)}</p>` : p.rank ? `<p class="rank-line">${pic('rank')}อันดับ ${num(p.rank)} จาก ${num(p.rankOf)} ทั่วประเทศ${p.rankProvince && p.rankProvinceOf > 1 ? ` · ${num(p.rankProvince)} จาก ${num(p.rankProvinceOf)} ใน${esc(prov)}` : ''}</p>` : '';
   const listLimit = 30;
   const share = p.count && p.provinceValue ? pct(p.value, p.provinceValue) : '—';
   const shareDetail = p.count && p.provinceValue ? `${num(p.value)} จาก ${num(p.provinceValue)} ${unit.one}ของ${prov}` : '';
   const railShare = p.rail?.base ? pct(p.rail.within, p.rail.base) : '—';
   const head = `<section class="detail-head">
       <button type="button" class="btn quiet back" data-action="back">กลับ</button>
-      <p class="eyebrow">${esc(w.area)} · <button type="button" class="link-button" data-action="select-province" data-id="${esc(a.province)}">${esc(prov)}</button></p>
+      <p class="eyebrow">${esc(w.area)} · ${sub ? `<button type="button" class="link-button" data-action="select-area" data-id="${esc(sub.district)}">${esc(prov)}</button> · ` : ''}<button type="button" class="link-button" data-action="select-province" data-id="${esc(a.province)}">${esc(sub ? sub.province : prov)}</button></p>
       <h2>${esc(place)}</h2>${LANG === 'en' ? `<p class="subtle" lang="th" translate="no">${esc(place)}</p>` : a.nameEn ? `<p class="subtle">${esc(a.nameEn)}</p>` : ''}
       ${rank}
       ${kindSwitch(unit.id)}
       <div class="metrics compact">${metricTile(p.count, unit.one, KIND_PIC[unit.id])}${metricTile(share, `ของ${prov}`, 'province', shareDetail)}${metricTile(railShare, 'ใกล้รถไฟฟ้า', 'rail', p.rail?.base ? railDetail(p.rail, unit) : '')}</div>
-      ${selectionNote(p, place, unit, ctx)}
-      ${actionBar({kind: 'area', area: {place, province: prov}, metric: unit.id})}
-      <div class="detail-actions">${p.count ? '<button type="button" class="btn" data-action="open-table">ดูรายชื่อ</button><button type="button" class="btn quiet" data-action="open-charts">เปรียบเทียบพื้นที่</button>' : ''}${link(productionLink({province: a.province, area: a.id}), 'ดูใน CityMETER', 'btn quiet source-link')}${link(hotelAreaLink({province: a.province, area: a.id}), 'ที่พักในพื้นที่นี้', 'btn quiet source-link')}</div>
+      ${sub?.note || selectionNote(p, place, unit, ctx)}
+      ${actionBar({kind: 'area', area: {place, province: sub ? sub.where : prov}, metric: unit.id})}
+      <div class="detail-actions">${p.count ? '<button type="button" class="btn" data-action="open-table">ดูรายชื่อ</button><button type="button" class="btn quiet" data-action="open-charts">เปรียบเทียบพื้นที่</button>' : ''}${link(sub ? sub.href : productionLink({province: a.province, area: a.id}), 'ดูใน CityMETER', 'btn quiet source-link')}${link(hotelAreaLink({province: a.province, area: a.id}), 'ที่พักในพื้นที่นี้', 'btn quiet source-link')}</div>
     </section>
 `;
-  const boundary = `${place} ${prov}`;
+  const boundary = `${place} ${sub ? sub.where : prov}`;
   const context = ctx.areaContext || '';
   if (!p.count) return `${head}${context}${provenance(ctx, boundary, {context: context ? 'area' : ''})}`;
   const mix = unit.id !== 'community' ? `<section class="panel-section"><div class="section-heading">${heading('segment', 'ประเภท')}<span class="hint">เทียบทั้งประเทศ</span></div>${groupBars(p.byGroup, unit, ctx.national)}</section>` : '';
-  return `${head}${context}    ${mix}
+  return `${head}${ctx.subareas || ''}${context}    ${mix}
     ${detailSection(p, unit)}
     ${stationRanking(p.stations, unit, {title: `สถานีใกล้${unit.subject}`})}
     <section class="panel-section"><div class="section-heading">${heading(KIND_PIC[unit.id], unit.label)}<span class="hint">${unit.id === 'activity' ? 'ล่าสุดก่อน' : 'ตามประเภท'}</span></div>${placeList(p.rows.slice(0, listLimit))}

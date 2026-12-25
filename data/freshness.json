@@ -1,0 +1,13 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "touristdestination",
+ "builtOn": "2026-12-25",
+ "sources": [
+  {"id": "supply-register", "th": "แหล่งท่องเที่ยว กิจกรรม และชุมชน · ทะเบียนวิจัย CityMETER", "en": "Attractions, activities and communities · CityMETER research register", "cycle": "round", "newest": "2026-11-27", "readOn": "2026-11-27", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/tourism.json#meta.checkedOn", "readOn": "data/tourism.json#meta.readOn", "cycle": "DATA_METHOD.md: “esearch master”"}},
+  {"id": "guests-by-province", "th": "ผู้เข้าพักรายจังหวัดรายปี (ตาราง 17.1) · กระทรวงการท่องเที่ยวและกีฬา", "en": "Guests by province and year (table 17.1) · Ministry of Tourism and Sports", "cycle": "yearly", "newest": "2024", "readOn": "2026-11-26", "lateAfterDays": 550, "lane": "B", "uses": ["ctx-tiles"], "from": {"newest": "data/context/areas.json#inputs.mots.year", "readOn": "data/context/areas.json#inputs.mots.readOn", "cycle": "DATA_METHOD.md: “ผู้เข้าพักต่อปี”"}, "files": ["data/context/around/*"]},
+  {"id": "stays", "th": "ห้องพักรอบแหล่ง · CityMETER Hotel", "en": "Rooms round a place · CityMETER Hotel", "cycle": "round", "newest": "2026-11-08", "readOn": null, "lateAfterDays": 365, "lane": "B", "uses": ["ctx-tiles"], "from": {"newest": "data/context/areas.json#inputs.hotel.checkedOn", "cycle": "DATA_METHOD.md: “CityMETER Hotel”"}},
+  {"id": "rail-stations", "th": "สถานีรถไฟฟ้า · CityMETER Transit", "en": "Rail stations · CityMETER Transit", "cycle": "round", "newest": "2026-10-31", "readOn": null, "lateAfterDays": 365, "lane": "B", "uses": ["aha-rail", "rail-compare", "action=select-station"], "from": {"newest": "data/tourism.json#meta.context.rail.asOf", "cycle": "DATA_METHOD.md: “transit-data-”"}},
+  {"id": "visitors", "th": "ผู้เยี่ยมเยือนรายจังหวัดรายเดือน · กระทรวงการท่องเที่ยวและกีฬา", "en": "Visitors by province and month · Ministry of Tourism and Sports", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "B", "uses": ["visitors"], "of": {"demo": "administrativearea", "source": "visitors"}}
+ ],
+ "noFigures": {"data/area-index.json": "outlines and names of areas and lines", "data/provinces.geojson": "outlines and names of areas and lines"}
+}

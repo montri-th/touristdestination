@@ -79,6 +79,10 @@ import {installTerrain, terrainFacts, terrainChips, TERRAIN} from './shell/terra
 import {createCodec, createNavigator} from './shell/url.js';
 import {createSubLevel, districtOfCode, provinceOfCode, fitArea} from './sublevel.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import {installLitPlaces} from './shell/lit-places.js';
+import {LOOK} from './look.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 
@@ -1084,7 +1088,7 @@ function refitOnNewBuilding() {
 function applyJoin() {
   refreshJoin();
   const n = state.massing?.setHighlight(highlightIds()) || 0;
-  state.blueBuildings = n > 0;
+  state.blueBuildings = (state.lit?.features() || []).length > 0 || n > 0;
   document.querySelector('.map-panel')?.classList.toggle('has-open-building', state.blueBuildings);
   const label = $('legend-building-label');
   if (label) label.textContent = currentBuilding() ? 'อาคารที่เปิด' : focusTarget()?.near ? 'อาคารใกล้หมุด' : 'อาคารที่หมุดอยู่';
@@ -1594,6 +1598,7 @@ function massingRegions() {
 
 function updateSpatialLayers() {
   if (!state.loaded) return;
+  state.lit?.update();
   // Terrain mode reads the land at hilly sites — also round a building or record being looked at (owner 2026-11-01:
   // “อยากให้เห็นอาคารบนภูมิประเทศ”): the building camera and the x-ray stand on the drawn ground (js/shell/camera.js).
   state.terrain?.setEnabled(state.view3d && state.budget.terrain);
@@ -1623,7 +1628,7 @@ function updateSpatialLayers() {
   state.buildingUnits?.ensureMany(codes);
   if (!state.buildingUnits || codes.every(c => state.buildingUnits.settled(c))) {
     const zones = state.buildingUnits?.zonesFor(regions) || [];
-    state.massing?.update({regions, hosts: [], anchors, zones, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
+    state.massing?.update({regions, hosts: litRings(), anchors, zones, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
   }
   applyJoin();
   state.pins?.layout();
@@ -1660,12 +1665,16 @@ function buildingTarget(point) {
  * district. A click on another เขต/อำเภอ moves there at any zoom from AREA_MIN_ZOOM; a click inside the selected one
  * changes nothing (pan and tilt freely).
  */
+/** The places whose buildings are coloured: those that pass the filters, while none is open. The grey buildings leave them out. */
+const litPlaces = v => (focusTarget() ? [] : (state.selectedArea ? state.rows : state.scopeRows).filter(r => r.longitude >= v.west && r.longitude <= v.east && r.latitude >= v.south && r.latitude <= v.north && hasPoint(r)).map(r => ({id: r.id, lon: r.longitude, lat: r.latitude, province: r.province, points: r.site?.points})));
+const litRings = () => state.lit?.rings() || [];
 function onMapClick(e) {
   const point = e.point;
   const r = state.pins?.hitTest(point);
   if (r) { selectPlace(r.id, {fly: false, showPopup: true, fromPin: true}); return; }
   // The building being looked at is drawn over every other building (x-ray): a tap on it frames it again.
   if (state.xray?.hitTest([point.x, point.y]) && frameFocus()) return;
+  if (state.lit?.at(point)) return;                       // a coloured building opens its own place
   const hit = buildingTarget(point);
   if (hit?.kind === 'place') { selectPlace(hit.id, {fly: false, showPopup: true, fromPin: true}); return; }
   if (hit?.kind === 'building') { selectBuilding(hit.key); return; }
@@ -1728,6 +1737,9 @@ function installSpatialLayers() {
   // The subdistricts of the open district over it, under the roads and the district outlines (js/sublevel.js); a press on one is read by onMapClick.
   try { subs.install(map, {container: $('map'), beforeId: firstLineLayerId(map), lineBeforeId: AREA_LAYERS.outline, onPick: code => selectSub(code, {fromMap: true}), onColours: () => updateSpatialLayers()}); }
   catch (e) { console.warn('Subdistricts unavailable', e); }
+  // While nothing is open, the places of a close view stand in their buildings (js/shell/lit-places.js); the grey ones leave them out.
+  try { state.lit = installLitPlaces(map, {places: litPlaces, fetchJSON, scene: LOOK, beforeId: MASSING_BEFORE, onChange: () => updateSpatialLayers(), onSelect: ({id}) => selectPlace(id, {fly: false, showPopup: true, fromPin: true})}); }
+  catch (e) { state.lit = null; console.warn('Place buildings unavailable', e); }
   state.massing = installMassing(map, {
     beforeId: MASSING_BEFORE,
     // The open building is drawn in the data colour (LDS map.activeLayer), read from the theme.
@@ -2332,6 +2344,8 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: () => ({data: state.data, index: state.index}), rows: text => filterRows(state.data.rows, {...values(), search: text}).length, unit: 'แห่ง'});
     // A link to a district or a subdistrict waits a moment for the outlines of its province, so the page opens on it.
     if (state.selectedArea) await Promise.race([subs.ensure(state.selectedArea), new Promise(resolve => setTimeout(resolve, OUTLINES_WAIT_MS))]);
     onOutlines.ready = true;

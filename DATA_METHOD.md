@@ -129,7 +129,7 @@ A district opens into its subdistricts: `at=BKK/S/103902`. The codes, the names 
 ## 7. Colour and categorical rules
 
 - Choropleth: LDS 0.9.7 `count` (41-sample LUT, `js/scales.js#COUNT_SCALE`), all 41 samples by rank among the measured
-  nonzero values of the view (owner standing rule: “Color scale ขอให้ใช้ 41 scales ตาม LDS เสมอ”); a district without a
+  nonzero values of the view (owner standing rule: always use all 41 LDS colour samples); a district without a
   record of the account is a measured zero (sample 0 + the zero outline). The same HEX on both themes.
 - The Location Intelligence profile is read but not applied to a measure: a count of records is not a capacity (its own
   text for `li.supply`: a POI count is not capacity), so the base `count` family draws every account.
@@ -286,4 +286,8 @@ crossing cache).
 - **A name typed.** The list under the search box is made in the browser from the data of this page (`js/find.js`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (`data/market/names.json`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
 - **The building of a pin.** While nothing is open, a close view colours the building each point stands in, else the nearest one within 25 m. Footprints are OpenStreetMap, or CityMETER Building V4 where the unit rules say so. It does not confirm that the place occupies that building. CityMETER’s buildings are waited for 2.5 seconds at most; until they come, or when the service does not answer, OpenStreetMap’s are drawn in their place.
 - **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
-- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser; which place it is, is never sent.
+
+## Counting the use of the page (release 0.3.16)
+
+When the page is left, one line of numbers goes to citymeter.pages.dev itself: which page, its language, a small or a wide screen, opened from another page of the site, by a link or by itself, first time, again or often, the seconds it was on screen, and how many times something was opened, found by typing, shared, kept, compared or followed (`js/shell/tally.js` holds the whole list). There is no name of a place in it, no words typed, no address, no code for a reader or a device, and no cookie; nothing ties one line to another. The lines are kept for up to three months, and totals after that. A line under the answer says so and turns it off for that browser; a browser that asks not to be tracked is not counted, and neither is a copy of the page on another site.

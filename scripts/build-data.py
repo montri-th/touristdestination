@@ -5,7 +5,7 @@ stations of CityMETER · Transit.
 Inputs (internal, never committed):
   --sheet    .xlsx export of “CityMETER Tourism Supply Thailand — Research Master” (the internal Google Sheets research
              master, registry id research.TH.tourism_supply); tabs read: 01_ATTRACTIONS, 02_ACTIVITIES, 03_COMMUNITIES
-             (the three source accounts, owner 2026-11-27: “ใช้ point ทั้งจาก tab 01,02,03”) and 12_PROVINCES (the
+             (the three source accounts, owner 2026-11-27: use points from all three tabs, 01, 02 and 03) and 12_PROVINCES (the
              source's own per-province totals, read only to reconcile the counts). --csv DIR reads the same tabs from
              <tab>.csv files converted from the same export (its SHA-256 is still required and recorded).
 Public inputs:

@@ -1,7 +1,6 @@
 /**
  * Tourist Destination (0.2.0) — how ready a destination, a district and a province are, as HTML strings. Pure: no DOM
- * access, no map (owner 2026-12-12: “เพิ่มการอธิบาย ใน side panel ด้วย dataviz และ visual ต่างๆ … ในมุมของ tourist
- * destination … ส่งเสริม user benefit ตาม product statement”).
+ * access, no map (owner 2026-12-12: add side-panel charts and visuals tailored to tourist destinations and the user needs in the product statement).
  *
  * data/context/areas.json (every district and province) and data/context/around/{PROV}.json (what is within 1, 3 and
  * 5 km of every record, under the river rule) come from scripts/build-context.py; the activity calendar and the

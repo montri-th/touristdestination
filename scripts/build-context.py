@@ -63,7 +63,7 @@ MOTS_SOURCE = {
 }
 CROSSING = {'repo': 'montri-th/commercialdistrict', 'commit': 'be4c6f2eb217cb6ebde8149e921f0344130acaee',
             'files': {'scripts/crossing/banks.py': 'c2beb193ab01c3a5c035090adbbdf6db067a70aeb71fa81fdbc5f5e6a2169f54',
-                      'scripts/crossing/rivers.py': '728cc07a17226829bc235eac0314128e6f3c7bcde8406aac092f68ace0d6d0ba'}}
+                      'scripts/crossing/rivers.py': 'a855a695508f3024bda570e172db3407df06b25b5e1b68914bbe492a7074b32a'}}
 RADII = (1000, 3000, 5000)
 # The rule in the words of a point (Commercial District's RULE speaks of a neighbourhood's edge).
 RULE = {

@@ -2,8 +2,8 @@
   "$schema": "./handoff.schema.json",
   "schemaVersion": "1.5.0",
   "productId": "citymeter-touristdestination",
-  "productVersion": "0.3.14",
-  "updatedOn": "2026-12-12",
+  "productVersion": "0.3.15",
+  "updatedOn": "2026-12-31",
   "documentType": "implementation-plan",
   "architecture": {
     "runtime": "static site (GitHub Pages), ES modules with an import map, no build step; Node ≥ 20 for tests, Python 3 for data builds",

@@ -1,5 +1,7 @@
 # CityMETER Tourist Destination — verification
 
+**Release 0.3.15 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes. This demo's own tests pass.
+
 ## 0.2.0 and 0.2.1 · 12 ธ.ค. 2569 (Tourist Destination)
 
 Release 0.2.0 (merge `a89b500`, cache tag `?v=20261212-r1`, citymeter-shell 0.6.10) and 0.2.1 (the English announcement of

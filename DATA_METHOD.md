@@ -142,7 +142,8 @@ A district opens into its subdistricts: `at=BKK/S/103902`. The codes, the names 
   ranked by nearness to the centre only — a record carries no size, popularity or rating, and none is invented.
 - An English page reads the record's English name where the source gives one (`cols.nameEn`); otherwise the Thai name.
   The source's place texts (activity venues, community areas) stay as written. Map links pasted inside a venue text are
-  not published (15 rows, `meta.counts['place.linkRemoved']`; the words that introduced them go with them).
+  not published (15 rows, `meta.counts['place.linkRemoved']`; the words that introduced them go with them), nor are
+  telephone numbers (4 rows, `place.phoneRemoved`).
 - Terrain facts (ground elevation, relief, sea within a ring, OSM tree cover) describe the ground at an attraction's or
   an activity's point, never a view; they are not shown for a community's reference point.
 

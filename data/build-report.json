@@ -51,7 +51,8 @@
   "attraction.point": 8448,
   "community.point": 2016,
   "community.typeMissing": 3,
-  "place.linkRemoved": 15
+  "place.linkRemoved": 15,
+  "place.phoneRemoved": 4
  },
  "excluded": [
   {
@@ -237,6 +238,6 @@
  "output": {
   "file": "data/tourism.json",
   "bytes": 4033597,
-  "sha256": "109b2bf28b101ea126d3f8e9e8dd5c834c66daf02e0744ed8ddd8bb6db618173"
+  "sha256": "eeb05b9fddb6d692ff9c3dfd48679bd20dcc2f003615726f571601cda197abe0"
  }
 }

@@ -155,6 +155,8 @@ test('publication hygiene: no address, phone, contact, note or private link; nam
   assert.ok(!/google\.[a-z.]+\/maps|goo\.gl|https?:\/\//.test(JSON.stringify(raw.texts)), 'no link inside the source’s place text');
   assert.equal(raw.meta.counts['place.linkRemoved'], 15, 'the place texts that carried a map link, counted');
   assert.ok(!/\b0\d{1,2}[- ]?\d{3}[- ]?\d{4}\b/.test(text), 'no telephone-like numbers');
+  assert.deepEqual(raw.texts.filter(t => /(?<![\d.])0(?:[\s–-]*\d){8,9}(?![\d.])|โทร[^\d]{0,6}\d/.test(t)), [], 'none inside the source’s place text, however the digits are spaced');
+  assert.equal(raw.meta.counts['place.phoneRemoved'], 4, 'the place texts that carried a telephone number, counted');
   assert.ok(!/@[a-z0-9-]+\.[a-z]{2,}/i.test(text), 'no e-mail addresses');
   for (const k of ['phone', 'telephone', 'email', 'address', 'notes', 'contact', 'url']) assert.ok(!Object.keys(raw.cols).includes(k), k);
   assert.ok(raw.meta.excludedFields.length >= 3);

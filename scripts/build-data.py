@@ -110,6 +110,8 @@ TYPE_EN = {
 # A link inside the source's place text (a map short link the organiser pasted) is not published: the page shows the
 # text, and the record's own point is the location. The words that introduced the link go with it.
 PLACE_LINK = re.compile(r'\s*(?:(?:พิกัด|MAP|Map|map)\s*:?\s*)?(?:https?://|www\.)\S+')
+# Nor is a telephone number, however its digits are spaced.
+PLACE_PHONE = re.compile(r'\s*(?:โทร(?:ศัพท์)?\s*\.?\s*:?\s*)?(?<![\d.])0(?:[\s\-–]*\d){8,9}(?![\d.])')
 
 
 def place_text(value, counts):
@@ -119,7 +121,10 @@ def place_text(value, counts):
     stripped = re.sub(r'\s{2,}', ' ', PLACE_LINK.sub('', text)).strip(' .,:;')
     if stripped != text:
         counts['place.linkRemoved'] += 1
-    return stripped
+    kept = re.sub(r'\s{2,}', ' ', PLACE_PHONE.sub('', stripped)).strip(' .,:;')
+    if kept != stripped:
+        counts['place.phoneRemoved'] += 1
+    return kept
 
 
 TEST_NAME = re.compile(r'^\s*ทดสอบ.*(API|TEST)', re.I)
